@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { CoverPageData } from '../types/coverPage';
 import { CoverPageRenderer } from './templates/CoverPageRenderer';
 import {
@@ -15,7 +15,6 @@ import {
   Image as ImageIcon,
   Minimize2,
   X,
-  RotateCcw,
 } from 'lucide-react';
 import { A4_WIDTH_PX, A4_HEIGHT_PX } from '../utils/exportUtils';
 
@@ -29,10 +28,9 @@ interface PreviewPanelProps {
   printTargetRef?: React.RefObject<HTMLDivElement | null>;
   compactToolbar?: boolean;
   className?: string;
-  onCloseFullscreen?: () => void;
 }
 
-export const PreviewPanel: React.FC<PreviewPanelProps> = ({
+export const PreviewPanel: React.FC<PreviewPanelProps> = memo(({
   data,
   logoUrl,
   isLogoConfigured,
@@ -424,4 +422,6 @@ export const PreviewPanel: React.FC<PreviewPanelProps> = ({
       </div>
     </div>
   );
-};
+});
+
+PreviewPanel.displayName = 'PreviewPanel';

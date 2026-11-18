@@ -19,21 +19,13 @@ export interface LocalFontSpec {
 }
 
 export const LOCAL_FONTS: LocalFontSpec[] = [
-  { family: 'Cinzel', style: 'normal', weight: '600', file: 'cinzel-normal-600.woff2' },
-  { family: 'Cinzel', style: 'normal', weight: '700', file: 'cinzel-normal-700.woff2' },
-  { family: 'JetBrains Mono', style: 'normal', weight: '500', file: 'jetbrains-mono-normal-500.woff2' },
-  { family: 'JetBrains Mono', style: 'normal', weight: '600', file: 'jetbrains-mono-normal-600.woff2' },
-  { family: 'Merriweather', style: 'normal', weight: '400', file: 'merriweather-normal-400.woff2' },
-  { family: 'Merriweather', style: 'normal', weight: '700', file: 'merriweather-normal-700.woff2' },
-  { family: 'Merriweather', style: 'italic', weight: '400', file: 'merriweather-italic-400.woff2' },
-  { family: 'Playfair Display', style: 'normal', weight: '600', file: 'playfair-display-normal-600.woff2' },
-  { family: 'Playfair Display', style: 'normal', weight: '700', file: 'playfair-display-normal-700.woff2' },
-  { family: 'Playfair Display', style: 'italic', weight: '600', file: 'playfair-display-italic-600.woff2' },
-  { family: 'Plus Jakarta Sans', style: 'normal', weight: '400', file: 'plus-jakarta-sans-normal-400.woff2' },
-  { family: 'Plus Jakarta Sans', style: 'normal', weight: '500', file: 'plus-jakarta-sans-normal-500.woff2' },
-  { family: 'Plus Jakarta Sans', style: 'normal', weight: '600', file: 'plus-jakarta-sans-normal-600.woff2' },
-  { family: 'Plus Jakarta Sans', style: 'normal', weight: '700', file: 'plus-jakarta-sans-normal-700.woff2' },
-  { family: 'Plus Jakarta Sans', style: 'normal', weight: '800', file: 'plus-jakarta-sans-normal-800.woff2' },
+  { family: 'Cinzel', style: 'normal', weight: '400 900', file: 'cinzel.woff2' },
+  { family: 'JetBrains Mono', style: 'normal', weight: '400 800', file: 'jetbrains-mono.woff2' },
+  { family: 'Merriweather', style: 'normal', weight: '300 900', file: 'merriweather.woff2' },
+  { family: 'Merriweather', style: 'italic', weight: '400', file: 'merriweather-italic.woff2' },
+  { family: 'Playfair Display', style: 'normal', weight: '400 900', file: 'playfair-display.woff2' },
+  { family: 'Playfair Display', style: 'italic', weight: '600', file: 'playfair-display-italic.woff2' },
+  { family: 'Plus Jakarta Sans', style: 'normal', weight: '200 800', file: 'plus-jakarta-sans.woff2' },
 ];
 
 let cachedFontEmbedCSS: string | null = null;

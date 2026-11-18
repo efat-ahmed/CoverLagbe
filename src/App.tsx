@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, {
+import {
   useState,
   useEffect,
   useRef,
   useDeferredValue,
+  useCallback,
   Suspense,
   lazy,
 } from 'react';
@@ -17,14 +18,13 @@ import { Header } from './components/Header';
 import { StepProgressBar, WorkflowStep } from './components/StepProgressBar';
 import { EditorPanel } from './components/EditorPanel';
 import { PreviewPanel } from './components/PreviewPanel';
-import { CoverPageRenderer } from './components/templates/CoverPageRenderer';
 import {
   getInstitutionalLogo,
   LOGO_CHANGE_EVENT,
   LogoConfigState,
 } from './utils/logoConfig';
 import { saveDraft, loadSavedDraft, clearSavedDraft } from './utils/storage';
-import { exportToPdf, exportToJpg, ExportProgress } from './utils/exportUtils';
+import { exportToPdf, exportToJpg, prefetchExportLibraries, ExportProgress } from './utils/exportUtils';
 import { preloadFontEmbedCSS } from './utils/fontUtils';
 import { Footer } from './components/Footer';
 import { Eye, X } from 'lucide-react';
@@ -84,16 +84,37 @@ export default function App() {
     return () => window.removeEventListener(LOGO_CHANGE_EVENT, handleLogoChange);
   }, []);
 
-  // Preload web font binaries in background for instant, high-fidelity export
+  // Warm local font cache on idle & prefetch heavy export libraries when reaching Step 3
   useEffect(() => {
-    preloadFontEmbedCSS();
+    if (typeof window === 'undefined') return;
+    if ('requestIdleCallback' in window) {
+      const id = (
+        window as unknown as {
+          requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => number;
+          cancelIdleCallback: (id: number) => void;
+        }
+      ).requestIdleCallback(() => preloadFontEmbedCSS(), { timeout: 2500 });
+      return () => {
+        (
+          window as unknown as { cancelIdleCallback: (id: number) => void }
+        ).cancelIdleCallback(id);
+      };
+    }
+    const timer = setTimeout(preloadFontEmbedCSS, 600);
+    return () => clearTimeout(timer);
   }, []);
 
-  // Autosave draft (debounced by 800ms)
+  useEffect(() => {
+    if (currentStep === 3) {
+      prefetchExportLibraries();
+    }
+  }, [currentStep]);
+
+  // Autosave draft (debounced by 800ms; storage.saveDraft skips unchanged payloads)
   useEffect(() => {
     const timer = setTimeout(() => {
       const res = saveDraft(coverData);
-      if (res.success) {
+      if (res.success && !res.skipped && res.savedAt) {
         setLastSavedAt(res.savedAt);
       }
     }, 800);
@@ -101,23 +122,23 @@ export default function App() {
   }, [coverData]);
 
   // Handle manual draft save
-  const handleManualSave = () => {
+  const handleManualSave = useCallback(() => {
     const res = saveDraft(coverData);
-    if (res.success) {
+    if (res.success && res.savedAt) {
       setLastSavedAt(res.savedAt);
     }
-  };
+  }, [coverData]);
 
   // Reset form
-  const handleResetForm = () => {
+  const handleResetForm = useCallback(() => {
     clearSavedDraft();
     setCoverData(INITIAL_COVER_PAGE_DATA);
     setCurrentStep(1);
     setLastSavedAt(null);
-  };
+  }, []);
 
   // Preset loader
-  const handleLoadPreset = (presetKey: string) => {
+  const handleLoadPreset = useCallback((presetKey: string) => {
     const preset = SAMPLE_PROJECTS[presetKey];
     if (preset) {
       setCoverData((prev) => ({
@@ -125,19 +146,19 @@ export default function App() {
         ...preset,
       }));
     }
-  };
+  }, []);
 
   const isExporting =
     exportProgress !== null &&
     ['preparing', 'rendering', 'saving'].includes(exportProgress.status);
 
   // Helper to resolve an export render target
-  const getExportTarget = (): HTMLElement | null => {
+  const getExportTarget = useCallback((): HTMLElement | null => {
     return printTargetRef.current || document.getElementById('cover-page-render-target');
-  };
+  }, []);
 
   // Export handlers
-  const handleExportPdf = async () => {
+  const handleExportPdf = useCallback(async () => {
     if (isExporting) return;
     lastExportTypeRef.current = 'pdf';
 
@@ -157,9 +178,9 @@ export default function App() {
     } catch (err) {
       console.error('PDF Export encountered error:', err);
     }
-  };
+  }, [isExporting, getExportTarget, coverData]);
 
-  const handleExportJpg = async () => {
+  const handleExportJpg = useCallback(async () => {
     if (isExporting) return;
     lastExportTypeRef.current = 'jpg';
 
@@ -179,15 +200,15 @@ export default function App() {
     } catch (err) {
       console.error('JPG Export encountered error:', err);
     }
-  };
+  }, [isExporting, getExportTarget, coverData]);
 
-  const handleRetryExport = () => {
+  const handleRetryExport = useCallback(() => {
     if (lastExportTypeRef.current === 'pdf') {
       handleExportPdf();
     } else {
       handleExportJpg();
     }
-  };
+  }, [handleExportPdf, handleExportJpg]);
 
   return (
     <div className="min-h-dvh flex flex-col font-sans text-slate-900 bg-slate-50 selection:bg-blue-100 selection:text-blue-900">

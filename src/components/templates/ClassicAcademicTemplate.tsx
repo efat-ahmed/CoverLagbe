@@ -33,7 +33,7 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
   const isCompact = data.students.length > 3;
 
   return (
-    <div className={`relative w-full h-full bg-white text-slate-900 flex flex-col justify-between ${isCompact ? 'p-10' : 'p-12'} overflow-hidden select-none`}>
+    <div className={`relative w-full h-full bg-white text-black flex flex-col justify-between ${isCompact ? 'p-10' : 'p-12'} overflow-hidden select-none`}>
       {/* CLASSIC FORMAL ACADEMIC DOUBLE-RULE BORDER */}
       <div
         className="absolute inset-5 pointer-events-none border-2"
@@ -85,7 +85,7 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
 
         {/* Department Name */}
         {visibility.showDepartment && data.departmentName?.trim() && (
-          <p className={`${isCompact ? TYPE_SCALE.departmentHeaderCompact : TYPE_SCALE.departmentHeader} uppercase tracking-[0.1em] text-slate-600 mt-1.5 max-w-[600px] w-full text-center font-sans-modern font-semibold break-words`}>
+          <p className={`${isCompact ? TYPE_SCALE.departmentHeaderCompact : TYPE_SCALE.departmentHeader} uppercase tracking-[0.1em] text-black mt-1.5 max-w-[600px] w-full text-center font-sans-modern font-semibold break-words`}>
             {data.departmentName}
           </p>
         )}
@@ -106,7 +106,7 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
         {/* Course Code & Title Academic Header */}
         {(Boolean(visibility.showCourseCode && data.courseCode?.trim()) || Boolean(data.courseTitle?.trim())) && (
           <div className={`${isCompact ? 'mb-2' : 'mb-3.5'} flex flex-col items-center gap-1 font-sans-modern min-w-0 w-full`}>
-            <div className={`inline-flex items-center justify-center flex-wrap gap-2 ${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} font-bold uppercase tracking-wider text-slate-700`}>
+            <div className={`inline-flex items-center justify-center flex-wrap gap-2 ${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} font-bold uppercase tracking-wider text-black`}>
               {visibility.showCourseCode && data.courseCode?.trim() && (
                 <span
                   className={`font-mono-code font-bold px-2.5 py-0.5 rounded ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag}`}
@@ -120,7 +120,7 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
                 </span>
               )}
               {data.courseTitle?.trim() && (
-                <span className="text-slate-800 tracking-wide break-words">{data.courseTitle}</span>
+                <span className="text-black tracking-wide break-words">{data.courseTitle}</span>
               )}
             </div>
           </div>
@@ -139,7 +139,7 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
         {/* Main Assignment Title */}
         <div className={`${isCompact ? 'my-1' : 'my-2'} max-w-[640px] w-full min-w-0`}>
           <h2
-            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-bold text-slate-900 tracking-tight text-balance break-words`}
+            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-bold text-black tracking-tight text-balance break-words`}
           >
             {data.assignmentTitle || 'Assignment Topic Title'}
           </h2>
@@ -149,8 +149,8 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
         {visibility.showSemester && data.semester?.trim() && (
           <div className={`${isCompact ? 'mt-1.5 py-0.5' : 'mt-3 py-1'} inline-flex items-center gap-2 px-4 rounded-full border border-slate-200 bg-slate-50/70 font-sans-modern`}>
             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: accentColor.primary }} />
-            <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} uppercase font-medium text-slate-600 tracking-wider`}>
-              Semester: <span className="font-bold text-slate-900">{data.semester}</span>
+            <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} uppercase font-medium text-black tracking-wider`}>
+              Semester: <span className="font-bold text-black">{data.semester}</span>
             </span>
           </div>
         )}
@@ -181,31 +181,31 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
             <div className={isCompact ? 'space-y-1.5' : 'space-y-3.5'}>
               {data.students.map((student, idx) => (
                 <div key={student.id || idx} className="space-y-0.5 min-w-0">
-                  <p className={`font-bold text-slate-900 break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
+                  <p className={`font-bold text-black break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
                     {student.name?.trim() || 'Student Name'}
                   </p>
                   {student.studentId?.trim() && (
-                    <p className={`text-slate-700 font-mono-code tabular-nums break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail}`}>
-                      <span className="text-slate-500 font-sans font-normal">Student ID: </span>
-                      <span className="font-semibold text-slate-800">{student.studentId}</span>
+                    <p className={`text-black font-mono-code tabular-nums break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail}`}>
+                      <span className="text-black font-sans font-medium">Student ID: </span>
+                      <span className="font-semibold text-black">{student.studentId}</span>
                       {isCompact && visibility.showSection && student.section?.trim() && (
                         <span className="ml-2 pl-2 border-l border-slate-200">
-                          <span className="text-slate-500 font-sans font-normal">Sec: </span>
-                          <span className="font-medium text-slate-700 font-sans">{student.section}</span>
+                          <span className="text-black font-sans font-medium">Sec: </span>
+                          <span className="font-semibold text-black font-sans">{student.section}</span>
                         </span>
                       )}
                     </p>
                   )}
                   {!isCompact && visibility.showSection && student.section?.trim() && (
-                    <p className={`text-slate-600 break-words ${TYPE_SCALE.personDetail}`}>
-                      <span className="text-slate-500 font-sans font-normal">Section: </span>
-                      <span className="font-medium">{student.section}</span>
+                    <p className={`text-black break-words ${TYPE_SCALE.personDetail}`}>
+                      <span className="text-black font-sans font-medium">Section: </span>
+                      <span className="font-semibold text-black">{student.section}</span>
                     </p>
                   )}
                   {isCompact && !student.studentId?.trim() && visibility.showSection && student.section?.trim() && (
-                    <p className={`text-slate-600 break-words ${TYPE_SCALE.personDetailCompact}`}>
-                      <span className="text-slate-500 font-sans font-normal">Section: </span>
-                      <span className="font-medium">{student.section}</span>
+                    <p className={`text-black break-words ${TYPE_SCALE.personDetailCompact}`}>
+                      <span className="text-black font-sans font-medium">Section: </span>
+                      <span className="font-semibold text-black">{student.section}</span>
                     </p>
                   )}
                 </div>
@@ -226,16 +226,16 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
             </div>
 
             <div className="space-y-1 min-w-0">
-              <p className={`font-bold text-slate-900 break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
+              <p className={`font-bold text-black break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
                 {data.teacherName?.trim() || 'Faculty / Instructor Name'}
               </p>
               {visibility.showTeacherDesignation && data.teacherDesignation?.trim() && (
-                <p className={`text-slate-700 font-medium break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail}`}>
+                <p className={`text-black font-medium break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail}`}>
                   {data.teacherDesignation}
                 </p>
               )}
               {visibility.showDepartment && data.departmentName?.trim() && (
-                <p className={`text-slate-500 mt-0.5 font-medium break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail}`}>
+                <p className={`text-black mt-0.5 font-medium break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail}`}>
                   {data.departmentName}
                 </p>
               )}
@@ -245,13 +245,13 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
 
         {/* Custom Fields Footnote */}
         {visibility.showCustomFields && data.customFields && data.customFields.length > 0 && (
-          <div className={`${isCompact ? 'mt-2 pt-1.5' : 'mt-4 pt-2.5'} max-w-[660px] mx-auto border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} text-slate-600`}>
+          <div className={`${isCompact ? 'mt-2 pt-1.5' : 'mt-4 pt-2.5'} max-w-[660px] mx-auto border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} text-black`}>
             {data.customFields
               .filter((cf) => cf.label?.trim() && cf.value?.trim())
               .map((cf) => (
                 <span key={cf.id} className="inline-flex items-center gap-1.5 min-w-0 break-words">
-                  <span className="font-semibold text-slate-700">{cf.label}:</span>
-                  <span className="font-mono-code tabular-nums text-slate-900">{cf.value}</span>
+                  <span className="font-medium text-black">{cf.label}:</span>
+                  <span className="font-mono-code font-semibold tabular-nums text-black">{cf.value}</span>
                 </span>
               ))}
           </div>
@@ -259,9 +259,9 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
 
         {/* Bottom Submission Date */}
         {visibility.showDate && data.submissionDate?.trim() && (
-          <div className={`${isCompact ? 'mt-2 pt-1.5' : 'mt-3.5 pt-2.5'} max-w-[660px] mx-auto text-center ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} tracking-wide text-slate-600 font-sans-modern border-t border-slate-200`}>
+          <div className={`${isCompact ? 'mt-2 pt-1.5' : 'mt-3.5 pt-2.5'} max-w-[660px] mx-auto text-center ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} tracking-wide text-black font-sans-modern font-medium border-t border-slate-200`}>
             <span>Date of Submission: </span>
-            <span className="font-bold text-slate-900">{data.submissionDate}</span>
+            <span className="font-bold text-black">{data.submissionDate}</span>
           </div>
         )}
       </div>

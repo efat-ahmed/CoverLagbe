@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, memo } from 'react';
 import {
   CoverPageData,
   StudentInfo,
@@ -11,8 +11,6 @@ import {
 } from '../types/coverPage';
 import { SEMESTER_EXAMPLES, getDefaultSemester } from '../config/constants';
 import {
-  BookOpen,
-  Users,
   Plus,
   Trash2,
   Sparkles,
@@ -57,7 +55,7 @@ function parseISOToFormattedDate(iso: string): string {
   });
 }
 
-export const EditorPanel: React.FC<EditorPanelProps> = ({
+export const EditorPanel: React.FC<EditorPanelProps> = memo(({
   data,
   onChange,
   onLoadPreset,
@@ -65,17 +63,10 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
   onNavigateStep,
 }) => {
   const [showToggles, setShowToggles] = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const newlyAddedIdRef = useRef<string | null>(null);
   const nativeDatePickerRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setIsTouchDevice(window.matchMedia('(pointer: coarse)').matches);
-    }
-  }, []);
 
   const updateField = <K extends keyof CoverPageData>(field: K, value: CoverPageData[K]) => {
     onChange({ ...data, [field]: value });
@@ -773,4 +764,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = ({
       </div>
     </div>
   );
-};
+});
+
+EditorPanel.displayName = 'EditorPanel';

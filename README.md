@@ -14,9 +14,10 @@ CoverLagbe? is a modern, responsive web application designed for BRAC University
   - **Geometric Blue**: Architectural accents, clean geometric framing, and structured evaluation cards.
   - **Premium Formal**: Deep blue executive band, formal evaluation boxes, and high-contrast group layout.
 - **Adaptive Layout Engine**: Automatically scales spacing, typography, and student cards when handling 4 to 6 group members (up to 6 students capped), long assignment titles (150+ chars), and custom metadata fields without clipping or overlapping.
-- **Self-Hosted Academic Fonts**: 100% self-hosted Google Fonts (`woff2`) served locally from `/public/fonts/` (Cinzel, JetBrains Mono, Merriweather, Playfair Display, Plus Jakarta Sans) for zero-latency rendering and offline-resilient exports.
+- **Deduplicated Self-Hosted Academic Fonts**: 7 deduplicated self-hosted Google Fonts (`woff2` — 5 variable fonts covering all needed weights + 2 italic cuts) served locally from `/public/fonts/` (Cinzel, JetBrains Mono, Merriweather, Playfair Display, Plus Jakarta Sans) for zero-latency rendering and offline-resilient exports.
+- **Offline-Capable PWA**: Powered by `vite-plugin-pwa` (Workbox `generateSW`, `autoUpdate`), precaching the app shell, fonts, institutional logo, and icons with cache-first rules so cover page editing and PDF/JPG export work seamlessly offline.
 - **High-Fidelity PDF & JPG Export**:
-  - High-resolution rendering (300 DPI for JPG, single-page vector-wrapped A4 PDF via `html-to-image` and `jsPDF`).
+  - High-resolution rendering (300 DPI for JPG, single-page vector-wrapped A4 PDF via `html-to-image` and `jsPDF`, dynamically loaded on demand).
   - Isolated offscreen unscaled clone rendering to ensure exports match the preview pixel-for-pixel regardless of UI zoom/scale.
   - Inline base64 font embedding with automatic retry and error reporting in the progress modal.
   - Memory-safe progressive fallback (retries rendering at lower pixel ratios if browser runs low on canvas memory).
@@ -31,10 +32,10 @@ CoverLagbe? is a modern, responsive web application designed for BRAC University
 ## Tech Stack
 
 - **Framework**: React 19 + TypeScript
-- **Bundler & Build**: Vite 6
+- **Bundler & Build**: Vite + `vite-plugin-pwa` (Workbox)
 - **Styling**: Tailwind CSS v4
 - **Icons**: Lucide React
-- **Export Engine**: `html-to-image` + `jspdf`
+- **Export Engine**: `html-to-image` + `jspdf` (lazy-loaded)
 - **Package Manager**: Bun (`bun.lock`) / npm
 
 ---
@@ -84,8 +85,12 @@ bun run build
 ```text
 coverlagbe/
 ├── public/
-│   ├── fonts/                 # 15 self-hosted woff2 academic font files
+│   ├── fonts/                 # 7 deduplicated self-hosted woff2 font files (5 variable + 2 italic)
 │   ├── og.png                 # 1200x630 OpenGraph social share image
+│   ├── pwa-192x192.png        # 192x192 PWA icon (any)
+│   ├── pwa-512x512.png        # 512x512 PWA icon (any)
+│   ├── pwa-maskable-512x512.png # 512x512 padded maskable PWA icon
+│   ├── manifest.webmanifest   # Web App Manifest
 │   ├── university-logo.svg    # Default official BRAC University vector logo
 │   └── favicon.svg            # Branded application favicon
 ├── src/
@@ -104,16 +109,16 @@ coverlagbe/
 │   │   ├── Header.tsx               # App bar, preset loader, logo modal trigger
 │   │   ├── PreviewPanel.tsx         # Live interactive scaled A4 preview & controls
 │   │   ├── StepProgressBar.tsx      # Workflow navigation (Details -> Design -> Export)
-│   │   └── TemplateGalleryStep.tsx  # Visual template selector with live thumbnails
+│   │   └── TemplateGalleryStep.tsx  # Visual template selector with lazy thumbnails
 │   ├── config/
 │   │   └── constants.ts       # Color palettes, dynamic semester/date generators, templates
 │   ├── types/
 │   │   └── coverPage.ts       # TypeScript interfaces (CoverPageData, StudentInfo, etc.)
 │   ├── utils/
-│   │   ├── exportUtils.ts     # Offscreen cloning, image rasterization, jsPDF generation
+│   │   ├── exportUtils.ts     # Offscreen cloning, lazy html-to-image/jsPDF export engine
 │   │   ├── fontUtils.ts       # Local woff2 base64 caching & embed CSS builder
-│   │   ├── logoStorage.ts     # Institutional logo persistence in localStorage
-│   │   └── storage.ts         # User draft persistence with backward compatibility
+│   │   ├── logoConfig.ts      # Institutional logo persistence in localStorage
+│   │   └── storage.ts         # User draft persistence with v1/v2->v3 migration & deduped writes
 │   ├── App.tsx                # Main application state & step router
 │   ├── index.css              # Global styles, @font-face rules, Tailwind v4
 │   └── main.tsx               # Application bootstrap
@@ -140,9 +145,3 @@ coverlagbe/
   - High-res JPG starts at `pixelRatio: 3.125` (~300 DPI). If canvas allocation fails due to memory pressure, it automatically retries at `2.0`, then `1.5`.
   - PDF starts at `pixelRatio: 2.5` and falls back to `2.0` and `1.5` if needed before inserting into a single standard A4 jsPDF canvas.
   - The final export quality is displayed in the success alert.
-
----
-
-## License
-
-Licensed under the [Apache License, Version 2.0](LICENSE).

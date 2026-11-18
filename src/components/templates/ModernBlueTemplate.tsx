@@ -33,7 +33,7 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
   const isCompact = data.students.length > 3;
 
   return (
-    <div className={`relative w-full h-full bg-white text-slate-900 flex flex-col justify-between ${isCompact ? 'p-10' : 'p-12'} overflow-hidden select-none`}>
+    <div className={`relative w-full h-full bg-white text-black flex flex-col justify-between ${isCompact ? 'p-10' : 'p-12'} overflow-hidden select-none`}>
       {/* Top Professional University Blue Accent Stripe */}
       <div
         className="absolute top-0 left-0 right-0 h-2 pointer-events-none"
@@ -61,7 +61,7 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
             </h1>
           </div>
           {visibility.showDepartment && data.departmentName?.trim() && (
-            <p className={`${isCompact ? TYPE_SCALE.departmentHeaderCompact : TYPE_SCALE.departmentHeader} text-slate-600 font-medium pl-5 break-words mt-1`}>
+            <p className={`${isCompact ? TYPE_SCALE.departmentHeaderCompact : TYPE_SCALE.departmentHeader} text-black font-medium pl-5 break-words mt-1`}>
               {data.departmentName}
             </p>
           )}
@@ -96,21 +96,21 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
             </span>
           )}
           {visibility.showCourseCode && data.courseCode?.trim() && (
-            <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-slate-800`}>
+            <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black`}>
               {data.courseCode}
             </span>
           )}
           {data.courseTitle?.trim() && (
             <>
-              <span className="text-slate-300">·</span>
-              <span className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-slate-700 tracking-wide break-words`}>
+              <span className="text-black font-medium">·</span>
+              <span className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black font-semibold tracking-wide break-words`}>
                 {data.courseTitle}
               </span>
             </>
           )}
           {visibility.showSemester && data.semester?.trim() && (
             <>
-              <span className="text-slate-300">/</span>
+              <span className="text-black font-medium">/</span>
               <span
                 className={`font-bold uppercase tracking-wider ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} px-2.5 py-0.5 rounded`}
                 style={{ backgroundColor: accentColor.tint, color: accentColor.primary }}
@@ -124,7 +124,7 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
         {/* Assignment Title with Left Blue Accent */}
         <div className={`border-l-4 ${isCompact ? 'pl-5 py-1.5' : 'pl-6 py-2'} min-w-0`} style={{ borderColor: accentColor.primary }}>
           <h2
-            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-slate-900 tracking-tight text-balance break-words`}
+            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-black tracking-tight text-balance break-words`}
           >
             {data.assignmentTitle || 'Assignment Title'}
           </h2>
@@ -152,29 +152,31 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
             <div className={isCompact ? 'space-y-1.5' : 'space-y-3'}>
               {data.students.map((student, idx) => (
                 <div key={student.id || idx} className="space-y-0.5 min-w-0">
-                  <p className={`font-bold text-slate-900 break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
+                  <p className={`font-bold text-black break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
                     {student.name?.trim() || 'Student Name'}
                   </p>
                   {student.studentId?.trim() && (
-                    <p className={`font-mono-code tabular-nums break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail} text-slate-600`}>
-                      <span className="text-slate-500 font-sans">ID: </span>
+                    <p className={`font-mono-code tabular-nums break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail} font-semibold text-black`}>
+                      <span className="text-black font-sans font-medium">ID: </span>
                       {student.studentId}
                       {isCompact && visibility.showSection && student.section?.trim() && (
                         <span className="ml-2 pl-2 border-l border-slate-200">
-                          <span className="text-slate-500 font-sans">Sec: </span>
-                          <span className="text-slate-700 font-sans">{student.section}</span>
+                          <span className="text-black font-sans font-medium">Sec: </span>
+                          <span className="text-black font-sans font-semibold">{student.section}</span>
                         </span>
                       )}
                     </p>
                   )}
                   {!isCompact && visibility.showSection && student.section?.trim() && (
-                    <p className={`${TYPE_SCALE.personDetail} text-slate-600 pt-0.5 break-words`}>
-                      <span>Section: {student.section}</span>
+                    <p className={`${TYPE_SCALE.personDetail} text-black pt-0.5 break-words`}>
+                      <span className="font-medium">Section: </span>
+                      <span className="font-semibold">{student.section}</span>
                     </p>
                   )}
                   {isCompact && !student.studentId?.trim() && visibility.showSection && student.section?.trim() && (
-                    <p className={`${TYPE_SCALE.personDetailCompact} text-slate-600 break-words`}>
-                      <span>Section: {student.section}</span>
+                    <p className={`${TYPE_SCALE.personDetailCompact} text-black break-words`}>
+                      <span className="font-medium">Section: </span>
+                      <span className="font-semibold">{student.section}</span>
                     </p>
                   )}
                 </div>
@@ -198,25 +200,25 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
                 </p>
               </div>
 
-              <p className={`font-bold text-slate-900 break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
+              <p className={`font-bold text-black break-words ${isCompact ? TYPE_SCALE.personNameCompact : TYPE_SCALE.personName}`}>
                 {data.teacherName?.trim() || 'Faculty Name'}
               </p>
               {visibility.showTeacherDesignation && data.teacherDesignation?.trim() && (
-                <p className={`text-slate-600 break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail} mt-0.5`}>
+                <p className={`text-black font-medium break-words ${isCompact ? TYPE_SCALE.personDetailCompact : TYPE_SCALE.personDetail} mt-0.5`}>
                   {data.teacherDesignation}
                 </p>
               )}
               {visibility.showDepartment && data.departmentName?.trim() && (
-                <p className={`text-slate-500 break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail} mt-1`}>
+                <p className={`text-black font-medium break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail} mt-1`}>
                   {data.departmentName}
                 </p>
               )}
             </div>
 
             {visibility.showDate && data.submissionDate?.trim() && (
-              <div className={`${isCompact ? 'pt-2 mt-2' : 'pt-3 mt-3'} border-t border-slate-200 ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} text-slate-600`}>
-                <span className="text-slate-500">Date: </span>
-                <span className="font-semibold text-slate-800">{data.submissionDate}</span>
+              <div className={`${isCompact ? 'pt-2 mt-2' : 'pt-3 mt-3'} border-t border-slate-200 ${isCompact ? TYPE_SCALE.footerMetaCompact : TYPE_SCALE.footerMeta} text-black`}>
+                <span className="text-black font-medium">Date: </span>
+                <span className="font-semibold text-black">{data.submissionDate}</span>
               </div>
             )}
           </div>
@@ -224,13 +226,13 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
 
         {/* Custom Metadata row */}
         {visibility.showCustomFields && data.customFields && data.customFields.length > 0 && (
-          <div className={`flex flex-wrap items-center gap-x-5 gap-y-1.5 ${isCompact ? `${TYPE_SCALE.footerMetaCompact} pt-0.5` : TYPE_SCALE.footerMeta} text-slate-600 px-1`}>
+          <div className={`flex flex-wrap items-center gap-x-5 gap-y-1.5 ${isCompact ? `${TYPE_SCALE.footerMetaCompact} pt-0.5` : TYPE_SCALE.footerMeta} text-black px-1`}>
             {data.customFields
               .filter((cf) => cf.label?.trim() && cf.value?.trim())
               .map((cf) => (
                 <div key={cf.id} className="flex items-center gap-1.5 min-w-0 break-words">
-                  <span className="text-slate-500 font-medium">{cf.label}:</span>
-                  <span className="font-mono-code font-semibold text-slate-800">{cf.value}</span>
+                  <span className="text-black font-medium">{cf.label}:</span>
+                  <span className="font-mono-code font-semibold text-black">{cf.value}</span>
                 </div>
               ))}
           </div>

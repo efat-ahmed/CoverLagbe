@@ -13,6 +13,32 @@ export interface ExportProgress {
   warning?: string;
 }
 
+let exportPrefetchStarted = false;
+
+/**
+ * Warms dynamic export chunks (html-to-image, jspdf) and local font cache
+ * on idle or when reaching the Template & Export step so first export is fast.
+ */
+export function prefetchExportLibraries(): void {
+  if (typeof window === 'undefined' || exportPrefetchStarted) return;
+  exportPrefetchStarted = true;
+
+  const warm = () => {
+    void import('html-to-image').catch(() => {});
+    void import('jspdf').catch(() => {});
+    void getEmbeddedFontCSS().catch(() => {});
+  };
+
+  if ('requestIdleCallback' in window) {
+    (window as unknown as { requestIdleCallback: (cb: () => void, opts?: { timeout: number }) => void }).requestIdleCallback(
+      warm,
+      { timeout: 2000 }
+    );
+  } else {
+    setTimeout(warm, 300);
+  }
+}
+
 // Exact A4 Dimensions at 96 DPI baseline
 export const A4_WIDTH_PX = 794;
 export const A4_HEIGHT_PX = 1123;
@@ -98,7 +124,10 @@ export async function createIsolatedExportElement(
     maxWidth: `${A4_WIDTH_PX}px`,
     maxHeight: `${A4_HEIGHT_PX}px`,
     boxSizing: 'border-box',
+    color: '#000000',
   });
+  clone.style.setProperty('-webkit-print-color-adjust', 'exact');
+  clone.style.setProperty('print-color-adjust', 'exact');
 
   container.appendChild(clone);
   document.body.appendChild(container);

@@ -9,6 +9,10 @@ import { getDefaultSemester, INITIAL_COVER_PAGE_DATA } from '../config/constants
 // Note: Do NOT rename covercraft_* keys to preserve existing users' saved drafts in localStorage.
 const DRAFT_STORAGE_KEY = 'covercraft_assignment_draft_v3';
 const DRAFT_SAVED_AT_KEY = 'covercraft_draft_saved_at_v3';
+const LEGACY_DRAFT_KEYS = [
+  { draft: 'covercraft_assignment_draft_v2', savedAt: 'covercraft_draft_saved_at_v2' },
+  { draft: 'covercraft_assignment_draft_v1', savedAt: 'covercraft_draft_saved_at_v1' },
+];
 
 const VALID_TEMPLATES: TemplateId[] = [
   'classic-academic',
@@ -19,11 +23,34 @@ const VALID_TEMPLATES: TemplateId[] = [
   'premium-formal',
 ];
 
-export function saveDraft(data: CoverPageData): { success: boolean; savedAt: string } {
+let lastSavedSerialized: string | null = null;
+let lastSavedAtCache: string | null = null;
+
+export function saveDraft(data: CoverPageData): {
+  success: boolean;
+  savedAt: string;
+  skipped?: boolean;
+} {
   try {
+    const serialized = JSON.stringify(data);
+    if (lastSavedSerialized === null) {
+      lastSavedSerialized = localStorage.getItem(DRAFT_STORAGE_KEY);
+      lastSavedAtCache = localStorage.getItem(DRAFT_SAVED_AT_KEY);
+    }
+
+    if (serialized === lastSavedSerialized) {
+      return {
+        success: true,
+        savedAt: lastSavedAtCache || '',
+        skipped: true,
+      };
+    }
+
     const timestamp = new Date().toISOString();
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(data));
+    localStorage.setItem(DRAFT_STORAGE_KEY, serialized);
     localStorage.setItem(DRAFT_SAVED_AT_KEY, timestamp);
+    lastSavedSerialized = serialized;
+    lastSavedAtCache = timestamp;
     return { success: true, savedAt: timestamp };
   } catch (err) {
     console.error('Failed to save draft to localStorage', err);
@@ -33,14 +60,21 @@ export function saveDraft(data: CoverPageData): { success: boolean; savedAt: str
 
 export function loadSavedDraft(): { data: CoverPageData | null; savedAt: string | null } {
   try {
-    const raw =
-      localStorage.getItem(DRAFT_STORAGE_KEY) ||
-      localStorage.getItem('covercraft_assignment_draft_v2') ||
-      localStorage.getItem('covercraft_assignment_draft_v1');
-    const savedAt =
-      localStorage.getItem(DRAFT_SAVED_AT_KEY) ||
-      localStorage.getItem('covercraft_draft_saved_at_v2') ||
-      localStorage.getItem('covercraft_draft_saved_at_v1');
+    let raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+    let savedAt = localStorage.getItem(DRAFT_SAVED_AT_KEY);
+    let migratedFromLegacy = false;
+
+    if (!raw) {
+      for (const legacy of LEGACY_DRAFT_KEYS) {
+        const legacyRaw = localStorage.getItem(legacy.draft);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          savedAt = savedAt || localStorage.getItem(legacy.savedAt);
+          migratedFromLegacy = true;
+          break;
+        }
+      }
+    }
 
     if (!raw) return { data: null, savedAt: null };
 
@@ -72,20 +106,39 @@ export function loadSavedDraft(): { data: CoverPageData | null; savedAt: string 
       })
     );
 
-    return {
-      data: {
-        ...INITIAL_COVER_PAGE_DATA,
-        ...parsed,
-        template: validTemplate,
-        accentColorId: validAccentId,
-        semester: parsed.semester || getDefaultSemester(),
-        students: cleanStudents,
-        visibility: {
-          ...INITIAL_COVER_PAGE_DATA.visibility,
-          ...(parsed.visibility || {}),
-          showSemester: parsed.visibility?.showSemester ?? true,
-        },
+    const normalizedData: CoverPageData = {
+      ...INITIAL_COVER_PAGE_DATA,
+      ...parsed,
+      template: validTemplate,
+      accentColorId: validAccentId,
+      semester: parsed.semester || getDefaultSemester(),
+      students: cleanStudents,
+      visibility: {
+        ...INITIAL_COVER_PAGE_DATA.visibility,
+        ...(parsed.visibility || {}),
+        showSemester: parsed.visibility?.showSemester ?? true,
       },
+    };
+
+    const normalizedSerialized = JSON.stringify(normalizedData);
+
+    // Migrate legacy v1/v2 drafts to current v3 key once and clean up old keys
+    if (migratedFromLegacy) {
+      const migratedTimestamp = savedAt || new Date().toISOString();
+      localStorage.setItem(DRAFT_STORAGE_KEY, normalizedSerialized);
+      localStorage.setItem(DRAFT_SAVED_AT_KEY, migratedTimestamp);
+      for (const legacy of LEGACY_DRAFT_KEYS) {
+        localStorage.removeItem(legacy.draft);
+        localStorage.removeItem(legacy.savedAt);
+      }
+      savedAt = migratedTimestamp;
+    }
+
+    lastSavedSerialized = normalizedSerialized;
+    lastSavedAtCache = savedAt;
+
+    return {
+      data: normalizedData,
       savedAt,
     };
   } catch (err) {
@@ -96,8 +149,14 @@ export function loadSavedDraft(): { data: CoverPageData | null; savedAt: string 
 
 export function clearSavedDraft(): void {
   try {
+    lastSavedSerialized = null;
+    lastSavedAtCache = null;
     localStorage.removeItem(DRAFT_STORAGE_KEY);
     localStorage.removeItem(DRAFT_SAVED_AT_KEY);
+    for (const legacy of LEGACY_DRAFT_KEYS) {
+      localStorage.removeItem(legacy.draft);
+      localStorage.removeItem(legacy.savedAt);
+    }
   } catch (err) {
     console.error('Failed to clear draft', err);
   }

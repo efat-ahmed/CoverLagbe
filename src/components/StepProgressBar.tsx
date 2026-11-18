@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { memo } from 'react';
 import { Check, BookOpen, Users, Palette } from 'lucide-react';
 
 export type WorkflowStep = 1 | 2 | 3;
@@ -13,7 +13,7 @@ interface StepProgressBarProps {
   onStepClick: (step: WorkflowStep) => void;
 }
 
-export const StepProgressBar: React.FC<StepProgressBarProps> = ({
+export const StepProgressBar: React.FC<StepProgressBarProps> = memo(({
   currentStep,
   onStepClick,
 }) => {
@@ -149,4 +149,6 @@ export const StepProgressBar: React.FC<StepProgressBarProps> = ({
       </div>
     </div>
   );
-};
+});
+
+StepProgressBar.displayName = 'StepProgressBar';

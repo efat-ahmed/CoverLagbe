@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, memo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import {
   CoverPageData,
   TemplateId,
@@ -136,7 +136,46 @@ const TemplateThumbnail = memo(({ id }: { id: TemplateId }) => {
 
 TemplateThumbnail.displayName = 'TemplateThumbnail';
 
-export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = ({
+// Renders thumbnail content only once scrolled near/into the viewport (zero CLS via fixed h-20 box)
+const LazyThumbnail = memo(({ id }: { id: TemplateId }) => {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [isVisible, setIsVisible] = useState(
+    () => typeof window === 'undefined' || !('IntersectionObserver' in window)
+  );
+
+  useEffect(() => {
+    if (isVisible) return;
+    const node = hostRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '120px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isVisible]);
+
+  return (
+    <div ref={hostRef}>
+      {isVisible ? (
+        <TemplateThumbnail id={id} />
+      ) : (
+        <div className="h-20 bg-slate-100 rounded-lg mb-2 border border-slate-200" aria-hidden="true" />
+      )}
+    </div>
+  );
+});
+
+LazyThumbnail.displayName = 'LazyThumbnail';
+
+export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = memo(({
   data,
   onChange,
   logoUrl,
@@ -149,9 +188,12 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = ({
 }) => {
   const [showStyleControls, setShowStyleControls] = useState(false);
 
-  const updateField = <K extends keyof CoverPageData>(field: K, value: CoverPageData[K]) => {
-    onChange({ ...data, [field]: value });
-  };
+  const updateField = useCallback(
+    <K extends keyof CoverPageData>(field: K, value: CoverPageData[K]) => {
+      onChange({ ...data, [field]: value });
+    },
+    [data, onChange]
+  );
 
   return (
     <div className="space-y-5 pb-24 lg:pb-0 animate-in fade-in duration-200">
@@ -224,7 +266,7 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = ({
                     }`}
                   >
                     <div className="relative">
-                      <TemplateThumbnail id={tmpl.id} />
+                      <LazyThumbnail id={tmpl.id} />
                       {isSelected && (
                         <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-blue-700 text-white flex items-center justify-center shadow-xs">
                           <Check className="w-3 h-3 stroke-[3]" />
@@ -403,4 +445,6 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = ({
       </div>
     </div>
   );
-};
+});
+
+TemplateGalleryStep.displayName = 'TemplateGalleryStep';

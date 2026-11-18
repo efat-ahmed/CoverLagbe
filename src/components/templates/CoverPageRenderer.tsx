@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { forwardRef, useMemo, memo } from 'react';
+import { forwardRef, useMemo, memo } from 'react';
 import { CoverPageData } from '../../types/coverPage';
 import { ACCENT_COLORS } from '../../config/constants';
 import { ClassicAcademicTemplate } from './ClassicAcademicTemplate';

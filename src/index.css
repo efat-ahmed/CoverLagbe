@@ -4,107 +4,51 @@
 @font-face {
   font-family: 'Cinzel';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/cinzel-normal-600.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Cinzel';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/cinzel-normal-700.woff2') format('woff2');
+  src: url('/fonts/cinzel.woff2') format('woff2');
 }
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/jetbrains-mono-normal-500.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/jetbrains-mono-normal-600.woff2') format('woff2');
+  src: url('/fonts/jetbrains-mono.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Merriweather';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 300 900;
   font-display: swap;
-  src: url('/fonts/merriweather-normal-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Merriweather';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/merriweather-normal-700.woff2') format('woff2');
+  src: url('/fonts/merriweather.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Merriweather';
   font-style: italic;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/merriweather-italic-400.woff2') format('woff2');
+  src: url('/fonts/merriweather-italic.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Playfair Display';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400 900;
   font-display: swap;
-  src: url('/fonts/playfair-display-normal-600.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Playfair Display';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/playfair-display-normal-700.woff2') format('woff2');
+  src: url('/fonts/playfair-display.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Playfair Display';
   font-style: italic;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/playfair-display-italic-600.woff2') format('woff2');
+  src: url('/fonts/playfair-display-italic.woff2') format('woff2');
 }
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-normal-400.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-normal-500.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-normal-600.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-normal-700.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-normal-800.woff2') format('woff2');
+  src: url('/fonts/plus-jakarta-sans.woff2') format('woff2');
 }
 
 @layer utilities {
@@ -177,6 +121,15 @@ button, input, select, textarea, a {
   }
 }
 
+/* Print-safe exact color rendering for A4 cover page */
+#cover-page-render-target,
+#cover-page-render-target *,
+.print-only-page,
+.print-only-page * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 /* Print page styles */
 @media print {
   body {
@@ -186,6 +139,11 @@ button, input, select, textarea, a {
   }
   .no-print {
     display: none !important;
+  }
+  .print-only-page,
+  .print-only-page * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .print-only-page {
     position: absolute !important;

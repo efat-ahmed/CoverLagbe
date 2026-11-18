@@ -62,12 +62,12 @@ export const UniversityLogo: React.FC<UniversityLogoProps> = ({
   if (imageError) {
     return (
       <div
-        className={`flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 ${currentSize.container} ${className}`}
+        className={`flex flex-col items-center justify-center p-2 rounded-lg border border-slate-200 bg-slate-50 text-black ${currentSize.container} ${className}`}
       >
         <span className="text-[10px] font-semibold uppercase tracking-wider text-center line-clamp-1">
           {universityName}
         </span>
-        <span className="text-[8px] text-slate-500">Official Monogram</span>
+        <span className="text-[8px] font-medium text-black">Official Monogram</span>
       </div>
     );
   }
