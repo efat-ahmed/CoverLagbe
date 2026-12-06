@@ -17,20 +17,21 @@
     <link rel="manifest" href="/manifest.webmanifest" />
 
     
-<!-- Google Analytics 4 -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-
-<script>
-  window.dataLayer = window.dataLayer || [];
-
-  function gtag() {
-    dataLayer.push(arguments);
-  }
-
-  gtag('js', new Date());
-
-  gtag('config', 'G-RZ1B2QPP6F');
-</script>
+    <!-- Google Analytics 4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-RZ1B2QPP6F"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      if (typeof window.gtag !== 'function') {
+        window.gtag = function gtag() {
+          window.dataLayer.push(arguments);
+        };
+      }
+      if (!window.__ga4Initialized) {
+        window.__ga4Initialized = true;
+        window.gtag('js', new Date());
+        window.gtag('config', 'G-RZ1B2QPP6F');
+      }
+    </script>
     
 
     <!-- OpenGraph & Twitter Cards -->

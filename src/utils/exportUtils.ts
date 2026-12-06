@@ -5,6 +5,7 @@
 
 import { CoverPageData } from '../types/coverPage';
 import { waitForDocumentFonts, getEmbeddedFontCSS } from './fontUtils';
+import { trackGenerateCover, trackDownloadPdf, trackDownloadJpg } from './analytics';
 
 export interface ExportProgress {
   status: 'idle' | 'preparing' | 'rendering' | 'saving' | 'success' | 'error';
@@ -264,6 +265,8 @@ export async function exportToJpg(
     const blob = await res.blob();
     const file = new File([blob], filename, { type: 'image/jpeg' });
 
+    trackGenerateCover(data, 'jpg');
+
     let shared = false;
     if (
       typeof navigator !== 'undefined' &&
@@ -302,6 +305,8 @@ export async function exportToJpg(
         URL.revokeObjectURL(blobUrl);
       }, 2000);
     }
+
+    trackDownloadJpg(data, chosenRatio);
 
     const qualityLabel =
       chosenRatio === 3.125
@@ -423,7 +428,10 @@ export async function exportToPdf(
     // Exactly fit 210 x 297 mm single page (no second page, no margins)
     pdf.addImage(dataUrl, 'PNG', 0, 0, 210, 297, undefined, 'FAST');
 
+    trackGenerateCover(data, 'pdf');
+
     const filename = generateFilename(data, 'pdf');
+    let downloadTriggered = false;
 
     // On iOS Safari, use Web Share or direct blob window opening
     if (isIOSDevice()) {
@@ -440,19 +448,27 @@ export async function exportToPdf(
             files: [file],
             title: filename,
           });
+          downloadTriggered = true;
         } else {
           const blobUrl = URL.createObjectURL(pdfBlob);
           window.open(blobUrl, '_blank');
+          downloadTriggered = true;
           setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
         }
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           console.warn('iOS share failed, trying pdf.save fallback:', err);
           pdf.save(filename);
+          downloadTriggered = true;
         }
       }
     } else {
       pdf.save(filename);
+      downloadTriggered = true;
+    }
+
+    if (downloadTriggered) {
+      trackDownloadPdf(data, chosenRatio);
     }
 
     const qualityLabel =

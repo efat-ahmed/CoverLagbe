@@ -23,6 +23,7 @@ import {
   Palette,
 } from 'lucide-react';
 import { WorkflowStep } from './StepProgressBar';
+import { trackTemplateSelect } from '../utils/analytics';
 
 interface TemplateGalleryStepProps {
   data: CoverPageData;
@@ -195,6 +196,15 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = memo(({
     [data, onChange]
   );
 
+  const handleSelectTemplate = useCallback(
+    (tmpl: (typeof TEMPLATE_METADATA)[number]) => {
+      if (tmpl.id === data.template) return;
+      onChange({ ...data, template: tmpl.id });
+      trackTemplateSelect(tmpl.id, tmpl.name);
+    },
+    [data, onChange]
+  );
+
   return (
     <div className="space-y-5 pb-24 lg:pb-0 animate-in fade-in duration-200">
       {/* Review Summary Bar */}
@@ -258,7 +268,7 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = memo(({
                   <button
                     key={tmpl.id}
                     type="button"
-                    onClick={() => updateField('template', tmpl.id)}
+                    onClick={() => handleSelectTemplate(tmpl)}
                     className={`shrink-0 w-[220px] sm:w-auto snap-center p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
                       isSelected
                         ? 'border-blue-700 bg-blue-50/50 shadow-xs ring-2 ring-blue-700/25'
