@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/connect.json",
+      "destination": "https://usis-cdn.eniamza.com/connect.json"
+    },
+    {
+      "source": "/api/usisdump.json",
+      "destination": "https://usis-cdn.eniamza.com/usisdump.json"
+    }
+  ]
+}

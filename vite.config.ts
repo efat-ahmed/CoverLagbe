@@ -25,6 +25,7 @@ export default defineConfig(() => {
         ],
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,webmanifest}'],
+          globIgnores: ['**/connect-slim.json'],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
@@ -95,6 +96,18 @@ export default defineConfig(() => {
       host: '0.0.0.0',
       port: 3000,
       allowedHosts: true,
+      proxy: {
+        '/api/connect.json': {
+          target: 'https://usis-cdn.eniamza.com',
+          changeOrigin: true,
+          rewrite: () => '/connect.json',
+        },
+        '/api/usisdump.json': {
+          target: 'https://usis-cdn.eniamza.com',
+          changeOrigin: true,
+          rewrite: () => '/usisdump.json',
+        },
+      },
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',

@@ -22,6 +22,14 @@ import {
   EyeOff,
 } from 'lucide-react';
 import { WorkflowStep } from './StepProgressBar';
+import {
+  ensureCourseDataLoaded,
+  getCourseTitle,
+  getFaculty,
+  isStale,
+  normalizeCourseCode,
+  normalizeSection,
+} from '../utils/courseData';
 
 interface EditorPanelProps {
   data: CoverPageData;
@@ -63,20 +71,252 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
   onNavigateStep,
 }) => {
   const [showToggles, setShowToggles] = useState(false);
+  const [isTitleAutoFilled, setIsTitleAutoFilled] = useState(false);
+  const [facultyAutoFillHint, setFacultyAutoFillHint] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const newlyAddedIdRef = useRef<string | null>(null);
   const nativeDatePickerRef = useRef<HTMLInputElement>(null);
 
+  // Refs for courseTitle & teacherName auto-fill debounce, race-condition guard, and manual-override tracking
+  const latestDataRef = useRef<CoverPageData>(data);
+  latestDataRef.current = data;
+
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lookupRequestIdRef = useRef(0);
+  const manualTitleOverrideRef = useRef(false);
+  const overriddenForCodeRef = useRef<string | null>(null);
+  const isInternalCourseCodeEditRef = useRef(false);
+
+  const facultyDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const facultyRequestIdRef = useRef(0);
+  const manualFacultyOverrideRef = useRef(false);
+  const overriddenFacultyKeyRef = useRef<string | null>(null);
+  const isInternalFirstSectionEditRef = useRef(false);
+
+  const firstStudentSection = data.students[0]?.section || '';
+
+  const applyDataChange = (nextData: CoverPageData) => {
+    latestDataRef.current = nextData;
+    onChange(nextData);
+  };
+
   const updateField = <K extends keyof CoverPageData>(field: K, value: CoverPageData[K]) => {
-    onChange({ ...data, [field]: value });
+    applyDataChange({ ...latestDataRef.current, [field]: value });
+  };
+
+  // Clear pending lookup timers on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      if (facultyDebounceTimerRef.current) {
+        clearTimeout(facultyDebounceTimerRef.current);
+      }
+      lookupRequestIdRef.current += 1;
+      facultyRequestIdRef.current += 1;
+    };
+  }, []);
+
+  // Reset title auto-fill transient flags on external courseCode changes (e.g. Reset Form)
+  useEffect(() => {
+    if (isInternalCourseCodeEditRef.current) {
+      isInternalCourseCodeEditRef.current = false;
+      return;
+    }
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    lookupRequestIdRef.current += 1;
+    manualTitleOverrideRef.current = false;
+    overriddenForCodeRef.current = null;
+    setIsTitleAutoFilled(false);
+  }, [data.courseCode]);
+
+  // Reset faculty auto-fill transient flags on external courseCode or first-student section changes
+  const isInternalFacultyTriggerRef = useRef(false);
+  useEffect(() => {
+    if (isInternalFacultyTriggerRef.current || isInternalFirstSectionEditRef.current) {
+      isInternalFacultyTriggerRef.current = false;
+      isInternalFirstSectionEditRef.current = false;
+      return;
+    }
+    if (facultyDebounceTimerRef.current) {
+      clearTimeout(facultyDebounceTimerRef.current);
+      facultyDebounceTimerRef.current = null;
+    }
+    facultyRequestIdRef.current += 1;
+    manualFacultyOverrideRef.current = false;
+    overriddenFacultyKeyRef.current = null;
+    setFacultyAutoFillHint(null);
+  }, [data.courseCode, firstStudentSection]);
+
+  const scheduleFacultyLookup = (rawCourseCode: string, rawSection: string) => {
+    const normCode = normalizeCourseCode(rawCourseCode);
+    const normSec = normalizeSection(rawSection);
+    const nextKey = `${normCode}::${normSec}`;
+
+    // Clear manual override only once courseCode or first student's section changes
+    if (
+      overriddenFacultyKeyRef.current !== null &&
+      nextKey !== overriddenFacultyKeyRef.current
+    ) {
+      manualFacultyOverrideRef.current = false;
+      overriddenFacultyKeyRef.current = null;
+    }
+
+    if (facultyDebounceTimerRef.current) {
+      clearTimeout(facultyDebounceTimerRef.current);
+      facultyDebounceTimerRef.current = null;
+    }
+
+    const requestId = ++facultyRequestIdRef.current;
+
+    if (!normCode || !normSec) {
+      setFacultyAutoFillHint(null);
+      return;
+    }
+
+    if (manualFacultyOverrideRef.current) {
+      return;
+    }
+
+    facultyDebounceTimerRef.current = setTimeout(async () => {
+      await ensureCourseDataLoaded();
+
+      // Race-condition & manual-override guards after async load
+      if (facultyRequestIdRef.current !== requestId) return;
+      if (manualFacultyOverrideRef.current) return;
+
+      const freshData = latestDataRef.current;
+      const freshCode = normalizeCourseCode(freshData.courseCode);
+      const freshSection = normalizeSection(freshData.students[0]?.section || '');
+      if (freshCode !== normCode || freshSection !== normSec) return;
+
+      const matchedFaculty = getFaculty(
+        freshData.courseCode,
+        freshData.students[0]?.section || ''
+      );
+
+      if (matchedFaculty) {
+        if (freshData.teacherName !== matchedFaculty) {
+          applyDataChange({ ...freshData, teacherName: matchedFaculty });
+        }
+        const facultyParts = matchedFaculty
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean);
+        const isInitialsOnly =
+          facultyParts.length > 0 &&
+          facultyParts.every((part) => /^[A-Z]{2,5}$/.test(part));
+        const baseHint = isInitialsOnly
+          ? 'Auto-filled with faculty initials (full name not found). Please verify or type the full name.'
+          : 'Auto-filled from USIS data. Please verify before exporting.';
+        setFacultyAutoFillHint(
+          isStale() ? `${baseHint} (offline/older data)` : baseHint
+        );
+      } else {
+        setFacultyAutoFillHint(null);
+      }
+    }, 300);
+  };
+
+  const handleCourseCodeChange = (rawCourseCode: string) => {
+    isInternalCourseCodeEditRef.current = true;
+    isInternalFacultyTriggerRef.current = true;
+    const nextNormalizedCode = normalizeCourseCode(rawCourseCode);
+
+    // Clear manual title override only once the course code changes to a different value
+    if (
+      overriddenForCodeRef.current !== null &&
+      nextNormalizedCode !== overriddenForCodeRef.current
+    ) {
+      manualTitleOverrideRef.current = false;
+      overriddenForCodeRef.current = null;
+    }
+
+    const currentFirstSection = latestDataRef.current.students[0]?.section || '';
+    applyDataChange({ ...latestDataRef.current, courseCode: rawCourseCode });
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+
+    const requestId = ++lookupRequestIdRef.current;
+
+    if (!nextNormalizedCode) {
+      setIsTitleAutoFilled(false);
+    } else if (!manualTitleOverrideRef.current) {
+      debounceTimerRef.current = setTimeout(async () => {
+        await ensureCourseDataLoaded();
+
+        // Race-condition & manual-override guards after async load
+        if (lookupRequestIdRef.current !== requestId) return;
+        if (manualTitleOverrideRef.current) return;
+
+        const freshData = latestDataRef.current;
+        if (normalizeCourseCode(freshData.courseCode) !== nextNormalizedCode) return;
+
+        const matchedTitle = getCourseTitle(freshData.courseCode);
+        if (matchedTitle) {
+          if (freshData.courseTitle !== matchedTitle) {
+            applyDataChange({ ...freshData, courseTitle: matchedTitle });
+          }
+          setIsTitleAutoFilled(true);
+        } else {
+          setIsTitleAutoFilled(false);
+        }
+      }, 300);
+    }
+
+    // Also run faculty lookup if first student's section is already present
+    scheduleFacultyLookup(rawCourseCode, currentFirstSection);
+  };
+
+  const handleCourseTitleChange = (newTitle: string) => {
+    manualTitleOverrideRef.current = true;
+    overriddenForCodeRef.current = normalizeCourseCode(latestDataRef.current.courseCode);
+    setIsTitleAutoFilled(false);
+    updateField('courseTitle', newTitle);
+  };
+
+  const handleTeacherNameChange = (newTeacherName: string) => {
+    manualFacultyOverrideRef.current = true;
+    const normCode = normalizeCourseCode(latestDataRef.current.courseCode);
+    const normSec = normalizeSection(latestDataRef.current.students[0]?.section || '');
+    overriddenFacultyKeyRef.current = `${normCode}::${normSec}`;
+    setFacultyAutoFillHint(null);
+    updateField('teacherName', newTeacherName);
+  };
+
+  const handlePresetSelect = (presetKey: string) => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (facultyDebounceTimerRef.current) {
+      clearTimeout(facultyDebounceTimerRef.current);
+      facultyDebounceTimerRef.current = null;
+    }
+    lookupRequestIdRef.current += 1;
+    facultyRequestIdRef.current += 1;
+    manualTitleOverrideRef.current = false;
+    overriddenForCodeRef.current = null;
+    manualFacultyOverrideRef.current = false;
+    overriddenFacultyKeyRef.current = null;
+    setIsTitleAutoFilled(false);
+    setFacultyAutoFillHint(null);
+    onLoadPreset(presetKey);
   };
 
   const updateVisibility = (key: keyof CoverPageData['visibility'], value: boolean) => {
-    onChange({
-      ...data,
+    applyDataChange({
+      ...latestDataRef.current,
       visibility: {
-        ...data.visibility,
+        ...latestDataRef.current.visibility,
         [key]: value,
       },
     });
@@ -102,8 +342,22 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
   };
 
   const updateStudent = (id: string, field: keyof StudentInfo, value: string) => {
-    const updated = data.students.map((s) => (s.id === id ? { ...s, [field]: value } : s));
-    updateField('students', updated);
+    const isFirstStudentSection =
+      field === 'section' && latestDataRef.current.students[0]?.id === id;
+
+    if (isFirstStudentSection) {
+      isInternalFirstSectionEditRef.current = true;
+    }
+
+    const updated = latestDataRef.current.students.map((s) =>
+      s.id === id ? { ...s, [field]: value } : s
+    );
+    applyDataChange({ ...latestDataRef.current, students: updated });
+
+    // Only the first student's section triggers faculty auto-fill
+    if (isFirstStudentSection) {
+      scheduleFacultyLookup(latestDataRef.current.courseCode, value);
+    }
   };
 
   // Custom fields
@@ -227,21 +481,21 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
-                  onClick={() => onLoadPreset('bracSingle')}
+                  onClick={() => handlePresetSelect('bracSingle')}
                   className="px-2.5 py-1.5 min-h-[36px] bg-white hover:bg-blue-100 active:bg-blue-200 text-blue-900 rounded-lg font-medium text-xs border border-blue-200 transition-colors shadow-2xs"
                 >
                   CSE220
                 </button>
                 <button
                   type="button"
-                  onClick={() => onLoadPreset('groupProject')}
+                  onClick={() => handlePresetSelect('groupProject')}
                   className="px-2.5 py-1.5 min-h-[36px] bg-white hover:bg-blue-100 active:bg-blue-200 text-blue-900 rounded-lg font-medium text-xs border border-blue-200 transition-colors shadow-2xs"
                 >
                   EEE451 Project
                 </button>
                 <button
                   type="button"
-                  onClick={() => onLoadPreset('researchThesis')}
+                  onClick={() => handlePresetSelect('researchThesis')}
                   className="px-2.5 py-1.5 min-h-[36px] bg-white hover:bg-blue-100 active:bg-blue-200 text-blue-900 rounded-lg font-medium text-xs border border-blue-200 transition-colors shadow-2xs"
                 >
                   BBS Thesis
@@ -294,7 +548,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
                 <input
                   type="text"
                   value={data.courseCode}
-                  onChange={(e) => updateField('courseCode', e.target.value)}
+                  onChange={(e) => handleCourseCodeChange(e.target.value)}
                   onKeyDown={(e) => handleFieldKeyDown(e)}
                   placeholder="e.g. CSE220"
                   autoCapitalize="characters"
@@ -310,13 +564,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
                 <input
                   type="text"
                   value={data.courseTitle}
-                  onChange={(e) => updateField('courseTitle', e.target.value)}
+                  onChange={(e) => handleCourseTitleChange(e.target.value)}
                   onKeyDown={(e) => handleFieldKeyDown(e)}
                   placeholder="e.g. Data Structures and Algorithms"
                   autoCapitalize="words"
                   enterKeyHint="next"
                   className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 text-slate-900 font-medium text-base md:text-sm"
                 />
+                {isTitleAutoFilled && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Auto-filled from course code. You can edit it.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -513,13 +772,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
                   <input
                     type="text"
                     value={data.teacherName}
-                    onChange={(e) => updateField('teacherName', e.target.value)}
+                    onChange={(e) => handleTeacherNameChange(e.target.value)}
                     onKeyDown={(e) => handleFieldKeyDown(e)}
                     placeholder="e.g. Dr. Sadia Hamid Kazi"
                     autoCapitalize="words"
                     enterKeyHint="next"
                     className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 text-slate-900 font-medium text-base md:text-sm"
                   />
+                  {facultyAutoFillHint && (
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      {facultyAutoFillHint}
+                    </p>
+                  )}
                 </div>
 
                 <div>
