@@ -92,50 +92,77 @@ export const GeometricBlueTemplate = React.memo<TemplateProps>(({
       </div>
 
       {/* CENTER: Geometric Title Presentation */}
-      <div className={`relative z-10 flex-1 w-full min-h-0 flex flex-col justify-center ${isCompact ? 'py-3' : 'py-6'}`}>
-        <div className="border-l-4 pl-6 py-2 min-w-0" style={{ borderColor: accentColor.primary }}>
-          <div className={`flex items-center flex-wrap gap-2.5 ${isCompact ? 'mb-2.5' : 'mb-3.5'} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag}`}>
-            {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
-              <span
-                className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-mono-code font-bold uppercase tracking-wider px-2.5 py-0.5 rounded`}
-                style={{
-                  backgroundColor: accentColor.tint,
-                  color: accentColor.primary,
-                  border: `1px solid ${accentColor.border}`,
-                }}
-              >
-                {data.assignmentNumber}
-              </span>
-            )}
-            {visibility.showCourseCode && data.courseCode?.trim() && (
-              <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-mono-code font-semibold text-black`}>
-                {data.courseCode}
-              </span>
-            )}
-            {visibility.showSemester && data.semester?.trim() && (
-              <>
-                <span className="text-black font-medium">·</span>
-                <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black uppercase`}>
-                  Semester: {data.semester}
-                </span>
-              </>
+      {(() => {
+        const hasTitle = Boolean(data.assignmentTitle?.trim());
+        const hasMeta =
+          Boolean(visibility.showAssignmentNo && data.assignmentNumber?.trim()) ||
+          Boolean(visibility.showCourseCode && data.courseCode?.trim()) ||
+          Boolean(visibility.showSemester && data.semester?.trim());
+        const hasCourseTitle = Boolean(data.courseTitle?.trim());
+
+        const metaMargin = hasTitle
+          ? isCompact
+            ? 'mb-2.5'
+            : 'mb-3.5'
+          : hasCourseTitle
+          ? isCompact
+            ? 'mb-2'
+            : 'mb-2.5'
+          : '';
+
+        return (
+          <div className={`relative z-10 flex-1 w-full min-h-0 flex flex-col justify-center ${isCompact ? 'py-3' : 'py-6'}`}>
+            {(hasMeta || hasTitle || hasCourseTitle) && (
+              <div className="border-l-4 pl-6 py-2 min-w-0" style={{ borderColor: accentColor.primary }}>
+                {hasMeta && (
+                  <div className={`flex items-center flex-wrap gap-2.5 ${metaMargin} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag}`}>
+                    {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
+                      <span
+                        className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-mono-code font-bold uppercase tracking-wider px-2.5 py-0.5 rounded`}
+                        style={{
+                          backgroundColor: accentColor.tint,
+                          color: accentColor.primary,
+                          border: `1px solid ${accentColor.border}`,
+                        }}
+                      >
+                        {data.assignmentNumber}
+                      </span>
+                    )}
+                    {visibility.showCourseCode && data.courseCode?.trim() && (
+                      <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-mono-code font-semibold text-black`}>
+                        {data.courseCode}
+                      </span>
+                    )}
+                    {visibility.showSemester && data.semester?.trim() && (
+                      <>
+                        <span className="text-black font-medium">·</span>
+                        <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black uppercase`}>
+                          Semester: {data.semester}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                )}
+
+                {hasTitle && (
+                  <h2
+                    className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-black tracking-tight text-balance break-words`}
+                  >
+                    {data.assignmentTitle}
+                  </h2>
+                )}
+
+                {hasCourseTitle && (
+                  <p className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black ${hasTitle ? (isCompact ? 'mt-2' : 'mt-3.5') : ''} font-sans-modern break-words`}>
+                    <span className="font-medium">Course: </span>
+                    <span className="font-semibold">{data.courseTitle}</span>
+                  </p>
+                )}
+              </div>
             )}
           </div>
-
-          <h2
-            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-black tracking-tight text-balance break-words`}
-          >
-            {data.assignmentTitle || 'Assignment Title'}
-          </h2>
-
-          {data.courseTitle?.trim() && (
-            <p className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black ${isCompact ? 'mt-2' : 'mt-3.5'} font-sans-modern break-words`}>
-              <span className="font-medium">Course: </span>
-              <span className="font-semibold">{data.courseTitle}</span>
-            </p>
-          )}
-        </div>
-      </div>
+        );
+      })()}
 
       {/* BOTTOM SECTION: Symmetrical Stylized Cards */}
       <div className={`relative z-10 shrink-0 w-full ${isCompact ? 'space-y-2.5 pt-3' : 'space-y-4 pt-4'} border-t border-slate-100`}>

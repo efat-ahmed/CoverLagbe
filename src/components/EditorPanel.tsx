@@ -400,7 +400,6 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
     (data.courseTitle?.trim().length ?? 0) > 0;
 
   const canProceedFromStep2 =
-    (data.assignmentTitle?.trim().length ?? 0) > 0 &&
     data.students.length > 0 &&
     (data.students[0].name?.trim().length ?? 0) > 0;
 
@@ -626,7 +625,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
             <div className="space-y-4">
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
-                  Assignment or Report Title <span className="text-blue-700">*</span>
+                  Assignment or Report Title (optional)
                 </label>
                 <textarea
                   rows={3}

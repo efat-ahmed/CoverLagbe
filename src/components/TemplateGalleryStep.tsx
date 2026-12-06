@@ -226,9 +226,11 @@ export const TemplateGalleryStep: React.FC<TemplateGalleryStepProps> = memo(({
               {data.students.length} Student{data.students.length > 1 ? 's' : ''}
             </span>
           </div>
-          <p className="text-xs text-slate-600 line-clamp-1 font-medium">
-            {data.assignmentTitle || 'Assignment Topic Title'}
-          </p>
+          {data.assignmentTitle?.trim() && (
+            <p className="text-xs text-slate-600 line-clamp-1 font-medium">
+              {data.assignmentTitle}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

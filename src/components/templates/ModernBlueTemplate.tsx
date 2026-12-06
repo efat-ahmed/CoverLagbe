@@ -80,56 +80,71 @@ export const ModernBlueTemplate = React.memo<TemplateProps>(({
       </div>
 
       {/* CENTER: Hero Assignment Title & Course Info */}
-      <div className={`flex-1 w-full min-h-0 flex flex-col justify-center ${isCompact ? 'py-3' : 'py-5'}`}>
-        {/* Course Code & Semester Kicker */}
-        <div className={`flex items-center flex-wrap gap-2.5 ${isCompact ? 'mb-3' : 'mb-4'} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-semibold min-w-0`}>
-          {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
-            <span
-              className={`px-3 py-0.5 rounded font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold uppercase tracking-wider`}
-              style={{
-                backgroundColor: accentColor.tint,
-                color: accentColor.primary,
-                border: `1px solid ${accentColor.border}`,
-              }}
-            >
-              {data.assignmentNumber}
-            </span>
-          )}
-          {visibility.showCourseCode && data.courseCode?.trim() && (
-            <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black`}>
-              {data.courseCode}
-            </span>
-          )}
-          {data.courseTitle?.trim() && (
-            <>
-              <span className="text-black font-medium">·</span>
-              <span className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black font-semibold tracking-wide break-words`}>
-                {data.courseTitle}
-              </span>
-            </>
-          )}
-          {visibility.showSemester && data.semester?.trim() && (
-            <>
-              <span className="text-black font-medium">/</span>
-              <span
-                className={`font-bold uppercase tracking-wider ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} px-2.5 py-0.5 rounded`}
-                style={{ backgroundColor: accentColor.tint, color: accentColor.primary }}
-              >
-                Semester: {data.semester}
-              </span>
-            </>
-          )}
-        </div>
+      {(() => {
+        const hasTitle = Boolean(data.assignmentTitle?.trim());
+        const hasKicker =
+          Boolean(visibility.showAssignmentNo && data.assignmentNumber?.trim()) ||
+          Boolean(visibility.showCourseCode && data.courseCode?.trim()) ||
+          Boolean(data.courseTitle?.trim()) ||
+          Boolean(visibility.showSemester && data.semester?.trim());
 
-        {/* Assignment Title with Left Blue Accent */}
-        <div className={`border-l-4 ${isCompact ? 'pl-5 py-1.5' : 'pl-6 py-2'} min-w-0`} style={{ borderColor: accentColor.primary }}>
-          <h2
-            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-black tracking-tight text-balance break-words`}
-          >
-            {data.assignmentTitle || 'Assignment Title'}
-          </h2>
-        </div>
-      </div>
+        return (
+          <div className={`flex-1 w-full min-h-0 flex flex-col justify-center ${isCompact ? 'py-3' : 'py-5'}`}>
+            {/* Course Code & Semester Kicker */}
+            {hasKicker && (
+              <div className={`flex items-center flex-wrap gap-2.5 ${hasTitle ? (isCompact ? 'mb-3' : 'mb-4') : ''} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-semibold min-w-0`}>
+                {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
+                  <span
+                    className={`px-3 py-0.5 rounded font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold uppercase tracking-wider`}
+                    style={{
+                      backgroundColor: accentColor.tint,
+                      color: accentColor.primary,
+                      border: `1px solid ${accentColor.border}`,
+                    }}
+                  >
+                    {data.assignmentNumber}
+                  </span>
+                )}
+                {visibility.showCourseCode && data.courseCode?.trim() && (
+                  <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black`}>
+                    {data.courseCode}
+                  </span>
+                )}
+                {data.courseTitle?.trim() && (
+                  <>
+                    <span className="text-black font-medium">·</span>
+                    <span className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black font-semibold tracking-wide break-words`}>
+                      {data.courseTitle}
+                    </span>
+                  </>
+                )}
+                {visibility.showSemester && data.semester?.trim() && (
+                  <>
+                    <span className="text-black font-medium">/</span>
+                    <span
+                      className={`font-bold uppercase tracking-wider ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} px-2.5 py-0.5 rounded`}
+                      style={{ backgroundColor: accentColor.tint, color: accentColor.primary }}
+                    >
+                      Semester: {data.semester}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* Assignment Title with Left Blue Accent */}
+            {hasTitle && (
+              <div className={`border-l-4 ${isCompact ? 'pl-5 py-1.5' : 'pl-6 py-2'} min-w-0`} style={{ borderColor: accentColor.primary }}>
+                <h2
+                  className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleCompact : TYPE_SCALE.assignmentTitle} font-extrabold text-black tracking-tight text-balance break-words`}
+                >
+                  {data.assignmentTitle}
+                </h2>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* BOTTOM: Structured Surface Cards */}
       <div className={`shrink-0 w-full ${isCompact ? 'space-y-2.5 pt-3' : 'space-y-4 pt-4'} border-t border-slate-200`}>

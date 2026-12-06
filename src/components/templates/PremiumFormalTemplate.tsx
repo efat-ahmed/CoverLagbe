@@ -65,49 +65,76 @@ export const PremiumFormalTemplate = React.memo<TemplateProps>(({
       {/* MAIN BODY AREA */}
       <div className={`flex-1 w-full min-h-0 ${isCompact ? 'px-10 py-4' : 'px-12 py-6'} flex flex-col justify-between`}>
         {/* Document Classification & Title Block */}
-        <div className={`${isCompact ? 'my-1 py-1' : 'my-auto py-2'} min-w-0`}>
-          {/* Classification Tags */}
-          <div className={`flex items-center flex-wrap gap-2.5 ${isCompact ? 'mb-2.5' : 'mb-3.5'} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag}`}>
-            {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
-              <span
-                className={`px-3 py-0.5 rounded font-mono-code font-bold ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} uppercase`}
-                style={{
-                  backgroundColor: accentColor.tint,
-                  color: accentColor.primary,
-                  border: `1px solid ${accentColor.border}`,
-                }}
-              >
-                {data.assignmentNumber}
-              </span>
-            )}
-            {visibility.showCourseCode && data.courseCode?.trim() && (
-              <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-semibold text-black`}>
-                [{data.courseCode}]
-              </span>
-            )}
-            {visibility.showSemester && data.semester?.trim() && (
-              <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black`}>
-                · Semester: {data.semester}
-              </span>
-            )}
-          </div>
+        {(() => {
+          const hasTitle = Boolean(data.assignmentTitle?.trim());
+          const hasTags =
+            Boolean(visibility.showAssignmentNo && data.assignmentNumber?.trim()) ||
+            Boolean(visibility.showCourseCode && data.courseCode?.trim()) ||
+            Boolean(visibility.showSemester && data.semester?.trim());
+          const hasCourseTitle = Boolean(data.courseTitle?.trim());
 
-          {/* Assignment Title */}
-          <h2
-            className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleTightCompact : TYPE_SCALE.assignmentTitleTight} font-extrabold text-black tracking-tight text-balance break-words`}
-          >
-            {data.assignmentTitle || 'Assignment Report Title'}
-          </h2>
+          const tagsMargin = hasTitle
+            ? isCompact
+              ? 'mb-2.5'
+              : 'mb-3.5'
+            : hasCourseTitle
+            ? isCompact
+              ? 'mb-2'
+              : 'mb-2.5'
+            : '';
 
-          {data.courseTitle?.trim() && (
-            <p className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black ${isCompact ? 'mt-2' : 'mt-3'} tracking-wide font-sans-modern break-words`}>
-              <span className="font-medium">Course: </span>
-              <span className="font-semibold">{data.courseTitle}</span>
-            </p>
-          )}
+          return (
+            <div className={`${isCompact ? 'my-1 py-1' : 'my-auto py-2'} min-w-0`}>
+              {/* Classification Tags */}
+              {hasTags && (
+                <div className={`flex items-center flex-wrap gap-2.5 ${tagsMargin} ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag}`}>
+                  {visibility.showAssignmentNo && data.assignmentNumber?.trim() && (
+                    <span
+                      className={`px-3 py-0.5 rounded font-mono-code font-bold ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} uppercase`}
+                      style={{
+                        backgroundColor: accentColor.tint,
+                        color: accentColor.primary,
+                        border: `1px solid ${accentColor.border}`,
+                      }}
+                    >
+                      {data.assignmentNumber}
+                    </span>
+                  )}
+                  {visibility.showCourseCode && data.courseCode?.trim() && (
+                    <span className={`font-mono-code ${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-semibold text-black`}>
+                      [{data.courseCode}]
+                    </span>
+                  )}
+                  {visibility.showSemester && data.semester?.trim() && (
+                    <span className={`${isCompact ? TYPE_SCALE.metaTagCompact : TYPE_SCALE.metaTag} font-bold text-black`}>
+                      · Semester: {data.semester}
+                    </span>
+                  )}
+                </div>
+              )}
 
-          <div className={`w-16 ${isCompact ? 'h-0.5 mt-3' : 'h-1 mt-4'}`} style={{ backgroundColor: accentColor.primary }} />
-        </div>
+              {/* Assignment Title */}
+              {hasTitle && (
+                <h2
+                  className={`${fontClass} ${isCompact ? TYPE_SCALE.assignmentTitleTightCompact : TYPE_SCALE.assignmentTitleTight} font-extrabold text-black tracking-tight text-balance break-words`}
+                >
+                  {data.assignmentTitle}
+                </h2>
+              )}
+
+              {hasCourseTitle && (
+                <p className={`${isCompact ? TYPE_SCALE.courseTitleCompact : TYPE_SCALE.courseTitle} text-black ${hasTitle ? (isCompact ? 'mt-2' : 'mt-3') : ''} tracking-wide font-sans-modern break-words`}>
+                  <span className="font-medium">Course: </span>
+                  <span className="font-semibold">{data.courseTitle}</span>
+                </p>
+              )}
+
+              {(hasTags || hasTitle || hasCourseTitle) && (
+                <div className={`w-16 ${isCompact ? 'h-0.5 mt-3' : 'h-1 mt-4'}`} style={{ backgroundColor: accentColor.primary }} />
+              )}
+            </div>
+          );
+        })()}
 
         {/* STRUCTURED TABULAR STUDENTS & FACULTY SECTION */}
         <div className={`shrink-0 ${isCompact ? 'space-y-3 pt-1' : 'space-y-4 pt-3'}`}>
