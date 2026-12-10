@@ -106,17 +106,31 @@ export function loadSavedDraft(): { data: CoverPageData | null; savedAt: string 
       })
     );
 
+    const rawObj = parsed as Partial<CoverPageData>;
     const normalizedData: CoverPageData = {
-      ...INITIAL_COVER_PAGE_DATA,
-      ...parsed,
+      universityName: rawObj.universityName ?? INITIAL_COVER_PAGE_DATA.universityName,
+      departmentName: rawObj.departmentName ?? INITIAL_COVER_PAGE_DATA.departmentName,
+      assignmentTitle: rawObj.assignmentTitle ?? INITIAL_COVER_PAGE_DATA.assignmentTitle,
+      assignmentNumber: rawObj.assignmentNumber ?? INITIAL_COVER_PAGE_DATA.assignmentNumber,
+      courseTitle: rawObj.courseTitle ?? INITIAL_COVER_PAGE_DATA.courseTitle,
+      courseCode: rawObj.courseCode ?? INITIAL_COVER_PAGE_DATA.courseCode,
+      semester: rawObj.semester || getDefaultSemester(),
+      students: cleanStudents,
+      teacherName: rawObj.teacherName ?? INITIAL_COVER_PAGE_DATA.teacherName,
+      teacherDesignation: rawObj.teacherDesignation ?? INITIAL_COVER_PAGE_DATA.teacherDesignation,
+      submissionDate: rawObj.submissionDate ?? INITIAL_COVER_PAGE_DATA.submissionDate,
+      customFields: Array.isArray(rawObj.customFields)
+        ? rawObj.customFields
+        : INITIAL_COVER_PAGE_DATA.customFields,
       template: validTemplate,
       accentColorId: validAccentId,
-      semester: parsed.semester || getDefaultSemester(),
-      students: cleanStudents,
+      fontChoice: rawObj.fontChoice ?? INITIAL_COVER_PAGE_DATA.fontChoice,
+      borderStyle: rawObj.borderStyle ?? INITIAL_COVER_PAGE_DATA.borderStyle,
+      logoSize: rawObj.logoSize ?? INITIAL_COVER_PAGE_DATA.logoSize,
       visibility: {
         ...INITIAL_COVER_PAGE_DATA.visibility,
-        ...(parsed.visibility || {}),
-        showSemester: parsed.visibility?.showSemester ?? true,
+        ...(rawObj.visibility || {}),
+        showSemester: rawObj.visibility?.showSemester ?? true,
       },
     };
 

@@ -191,11 +191,6 @@ export const MinimalProfessionalTemplate = React.memo<TemplateProps>(({
                   {data.teacherDesignation}
                 </p>
               )}
-              {visibility.showDepartment && data.departmentName?.trim() && (
-                <p className={`text-black font-medium mt-0.5 break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail}`}>
-                  {data.departmentName}
-                </p>
-              )}
             </div>
 
             {visibility.showDate && data.submissionDate?.trim() && (

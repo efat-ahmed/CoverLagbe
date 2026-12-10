@@ -275,11 +275,6 @@ export const ClassicAcademicTemplate = React.memo<TemplateProps>(({
                   {data.teacherDesignation}
                 </p>
               )}
-              {visibility.showDepartment && data.departmentName?.trim() && (
-                <p className={`text-black mt-0.5 font-medium break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail}`}>
-                  {data.departmentName}
-                </p>
-              )}
             </div>
           </div>
         </div>

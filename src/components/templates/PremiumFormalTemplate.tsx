@@ -194,11 +194,6 @@ export const PremiumFormalTemplate = React.memo<TemplateProps>(({
                   {data.teacherDesignation}
                 </p>
               )}
-              {visibility.showDepartment && data.departmentName?.trim() && (
-                <p className={`text-black font-medium break-words ${isCompact ? TYPE_SCALE.personSubDetailCompact : TYPE_SCALE.personSubDetail} mt-1`}>
-                  {data.departmentName}
-                </p>
-              )}
             </div>
 
             {/* Custom parameters block */}

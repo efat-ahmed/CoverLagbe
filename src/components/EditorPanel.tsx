@@ -20,6 +20,8 @@ import {
   Sliders,
   Eye,
   EyeOff,
+  ChevronDown,
+  RotateCcw,
 } from 'lucide-react';
 import { WorkflowStep } from './StepProgressBar';
 import {
@@ -30,6 +32,11 @@ import {
   normalizeCourseCode,
   normalizeSection,
 } from '../utils/courseData';
+import {
+  DEPARTMENT_PRESETS,
+  extractCoursePrefix,
+  getDepartmentFromCourseCode,
+} from '../utils/departmentData';
 
 interface EditorPanelProps {
   data: CoverPageData;
@@ -72,13 +79,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
 }) => {
   const [showToggles, setShowToggles] = useState(false);
   const [isTitleAutoFilled, setIsTitleAutoFilled] = useState(false);
+  const [isDepartmentAutoFilled, setIsDepartmentAutoFilled] = useState(false);
+  const [isDeptDropdownOpen, setIsDeptDropdownOpen] = useState(false);
+  const [showAllDeptPresets, setShowAllDeptPresets] = useState(false);
   const [facultyAutoFillHint, setFacultyAutoFillHint] = useState<string | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const deptComboboxRef = useRef<HTMLDivElement>(null);
+  const deptInputRef = useRef<HTMLInputElement>(null);
   const newlyAddedIdRef = useRef<string | null>(null);
   const nativeDatePickerRef = useRef<HTMLInputElement>(null);
 
-  // Refs for courseTitle & teacherName auto-fill debounce, race-condition guard, and manual-override tracking
+  // Refs for courseTitle, departmentName, & teacherName auto-fill debounce, race-condition guard, and manual-override tracking
   const latestDataRef = useRef<CoverPageData>(data);
   latestDataRef.current = data;
 
@@ -87,6 +99,11 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
   const manualTitleOverrideRef = useRef(false);
   const overriddenForCodeRef = useRef<string | null>(null);
   const isInternalCourseCodeEditRef = useRef(false);
+
+  const departmentDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const departmentRequestIdRef = useRef(0);
+  const manualDepartmentOverrideRef = useRef(false);
+  const overriddenDepartmentPrefixRef = useRef<string | null>(null);
 
   const facultyDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const facultyRequestIdRef = useRef(0);
@@ -111,15 +128,35 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current);
       }
+      if (departmentDebounceTimerRef.current) {
+        clearTimeout(departmentDebounceTimerRef.current);
+      }
       if (facultyDebounceTimerRef.current) {
         clearTimeout(facultyDebounceTimerRef.current);
       }
       lookupRequestIdRef.current += 1;
+      departmentRequestIdRef.current += 1;
       facultyRequestIdRef.current += 1;
     };
   }, []);
 
-  // Reset title auto-fill transient flags on external courseCode changes (e.g. Reset Form)
+  // Close department combobox dropdown on outside click/tap
+  useEffect(() => {
+    if (!isDeptDropdownOpen) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (deptComboboxRef.current && !deptComboboxRef.current.contains(e.target as Node)) {
+        setIsDeptDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [isDeptDropdownOpen]);
+
+  // Reset title & department auto-fill transient flags on external courseCode changes (e.g. Reset Form, sample/draft load)
   useEffect(() => {
     if (isInternalCourseCodeEditRef.current) {
       isInternalCourseCodeEditRef.current = false;
@@ -129,10 +166,18 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
+    if (departmentDebounceTimerRef.current) {
+      clearTimeout(departmentDebounceTimerRef.current);
+      departmentDebounceTimerRef.current = null;
+    }
     lookupRequestIdRef.current += 1;
+    departmentRequestIdRef.current += 1;
     manualTitleOverrideRef.current = false;
     overriddenForCodeRef.current = null;
+    manualDepartmentOverrideRef.current = false;
+    overriddenDepartmentPrefixRef.current = null;
     setIsTitleAutoFilled(false);
+    setIsDepartmentAutoFilled(false);
   }, [data.courseCode]);
 
   // Reset faculty auto-fill transient flags on external courseCode or first-student section changes
@@ -227,6 +272,7 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
     isInternalCourseCodeEditRef.current = true;
     isInternalFacultyTriggerRef.current = true;
     const nextNormalizedCode = normalizeCourseCode(rawCourseCode);
+    const nextPrefix = extractCoursePrefix(rawCourseCode);
 
     // Clear manual title override only once the course code changes to a different value
     if (
@@ -237,6 +283,15 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       overriddenForCodeRef.current = null;
     }
 
+    // Clear manual department override only once the course code prefix changes
+    if (
+      overriddenDepartmentPrefixRef.current !== null &&
+      nextPrefix !== overriddenDepartmentPrefixRef.current
+    ) {
+      manualDepartmentOverrideRef.current = false;
+      overriddenDepartmentPrefixRef.current = null;
+    }
+
     const currentFirstSection = latestDataRef.current.students[0]?.section || '';
     applyDataChange({ ...latestDataRef.current, courseCode: rawCourseCode });
 
@@ -244,8 +299,13 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
+    if (departmentDebounceTimerRef.current) {
+      clearTimeout(departmentDebounceTimerRef.current);
+      departmentDebounceTimerRef.current = null;
+    }
 
     const requestId = ++lookupRequestIdRef.current;
+    const deptRequestId = ++departmentRequestIdRef.current;
 
     if (!nextNormalizedCode) {
       setIsTitleAutoFilled(false);
@@ -272,6 +332,30 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       }, 300);
     }
 
+    if (!nextPrefix) {
+      setIsDepartmentAutoFilled(false);
+    } else if (!manualDepartmentOverrideRef.current) {
+      departmentDebounceTimerRef.current = setTimeout(() => {
+        // Race-condition & manual-override guards
+        if (departmentRequestIdRef.current !== deptRequestId) return;
+        if (manualDepartmentOverrideRef.current) return;
+
+        const freshData = latestDataRef.current;
+        if (normalizeCourseCode(freshData.courseCode) !== nextNormalizedCode) return;
+
+        const matchedDepartment = getDepartmentFromCourseCode(freshData.courseCode);
+        if (matchedDepartment) {
+          if (freshData.departmentName !== matchedDepartment) {
+            applyDataChange({ ...freshData, departmentName: matchedDepartment });
+          }
+          setIsDepartmentAutoFilled(true);
+        } else {
+          // Leave existing department unchanged for unknown prefixes
+          setIsDepartmentAutoFilled(false);
+        }
+      }, 300);
+    }
+
     // Also run faculty lookup if first student's section is already present
     scheduleFacultyLookup(rawCourseCode, currentFirstSection);
   };
@@ -281,6 +365,33 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
     overriddenForCodeRef.current = normalizeCourseCode(latestDataRef.current.courseCode);
     setIsTitleAutoFilled(false);
     updateField('courseTitle', newTitle);
+  };
+
+  const handleDepartmentNameChange = (newDepartment: string) => {
+    if (departmentDebounceTimerRef.current) {
+      clearTimeout(departmentDebounceTimerRef.current);
+      departmentDebounceTimerRef.current = null;
+    }
+    departmentRequestIdRef.current += 1;
+    manualDepartmentOverrideRef.current = true;
+    overriddenDepartmentPrefixRef.current = extractCoursePrefix(latestDataRef.current.courseCode);
+    setIsDepartmentAutoFilled(false);
+    updateField('departmentName', newDepartment);
+  };
+
+  const handleResetDepartmentToAuto = () => {
+    const autoDepartment = getDepartmentFromCourseCode(latestDataRef.current.courseCode);
+    if (!autoDepartment) return;
+
+    if (departmentDebounceTimerRef.current) {
+      clearTimeout(departmentDebounceTimerRef.current);
+      departmentDebounceTimerRef.current = null;
+    }
+    departmentRequestIdRef.current += 1;
+    manualDepartmentOverrideRef.current = false;
+    overriddenDepartmentPrefixRef.current = null;
+    applyDataChange({ ...latestDataRef.current, departmentName: autoDepartment });
+    setIsDepartmentAutoFilled(true);
   };
 
   const handleTeacherNameChange = (newTeacherName: string) => {
@@ -297,17 +408,25 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
       clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
+    if (departmentDebounceTimerRef.current) {
+      clearTimeout(departmentDebounceTimerRef.current);
+      departmentDebounceTimerRef.current = null;
+    }
     if (facultyDebounceTimerRef.current) {
       clearTimeout(facultyDebounceTimerRef.current);
       facultyDebounceTimerRef.current = null;
     }
     lookupRequestIdRef.current += 1;
+    departmentRequestIdRef.current += 1;
     facultyRequestIdRef.current += 1;
     manualTitleOverrideRef.current = false;
     overriddenForCodeRef.current = null;
+    manualDepartmentOverrideRef.current = false;
+    overriddenDepartmentPrefixRef.current = null;
     manualFacultyOverrideRef.current = false;
     overriddenFacultyKeyRef.current = null;
     setIsTitleAutoFilled(false);
+    setIsDepartmentAutoFilled(false);
     setFacultyAutoFillHint(null);
     onLoadPreset(presetKey);
   };
@@ -521,20 +640,134 @@ export const EditorPanel: React.FC<EditorPanelProps> = memo(({
                 />
               </div>
 
-              <div>
+              <div ref={deptComboboxRef} className="relative">
                 <label className="block text-xs sm:text-sm font-bold text-slate-900 mb-1.5">
                   Department Name
                 </label>
-                <input
-                  type="text"
-                  value={data.departmentName}
-                  onChange={(e) => updateField('departmentName', e.target.value)}
-                  onKeyDown={(e) => handleFieldKeyDown(e)}
-                  placeholder="e.g. Department of Computer Science and Engineering"
-                  autoCapitalize="words"
-                  enterKeyHint="next"
-                  className="w-full h-11 px-3.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 text-slate-900 text-base md:text-sm"
-                />
+                {(() => {
+                  const autoDepartment = getDepartmentFromCourseCode(data.courseCode);
+                  const trimmedDept = data.departmentName.trim().toLowerCase();
+                  const isExactPreset = DEPARTMENT_PRESETS.some(
+                    (preset) => preset.toLowerCase() === trimmedDept
+                  );
+                  const filteredPresets =
+                    showAllDeptPresets || !trimmedDept || isExactPreset
+                      ? DEPARTMENT_PRESETS
+                      : DEPARTMENT_PRESETS.filter((preset) =>
+                          preset.toLowerCase().includes(trimmedDept)
+                        );
+
+                  return (
+                    <>
+                      <div className="relative">
+                        <input
+                          ref={deptInputRef}
+                          type="text"
+                          value={data.departmentName}
+                          onFocus={() => {
+                            setShowAllDeptPresets(true);
+                            setIsDeptDropdownOpen(true);
+                          }}
+                          onChange={(e) => {
+                            setShowAllDeptPresets(false);
+                            setIsDeptDropdownOpen(true);
+                            handleDepartmentNameChange(e.target.value);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape' && isDeptDropdownOpen) {
+                              e.preventDefault();
+                              setIsDeptDropdownOpen(false);
+                              return;
+                            }
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              setIsDeptDropdownOpen(false);
+                            }
+                            handleFieldKeyDown(e);
+                          }}
+                          placeholder="e.g. Department of Computer Science and Engineering"
+                          autoCapitalize="words"
+                          enterKeyHint="next"
+                          role="combobox"
+                          aria-expanded={isDeptDropdownOpen && filteredPresets.length > 0}
+                          aria-autocomplete="list"
+                          aria-controls="department-preset-listbox"
+                          className="w-full h-11 pl-3.5 pr-10 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-600 text-slate-900 text-base md:text-sm"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextOpen = !isDeptDropdownOpen;
+                            setShowAllDeptPresets(true);
+                            setIsDeptDropdownOpen(nextOpen);
+                            if (nextOpen) {
+                              deptInputRef.current?.focus();
+                            }
+                          }}
+                          aria-label="Toggle department suggestions"
+                          aria-expanded={isDeptDropdownOpen}
+                          className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 active:bg-slate-200 transition-colors"
+                        >
+                          <ChevronDown
+                            className={`w-4 h-4 transition-transform ${isDeptDropdownOpen ? 'rotate-180' : ''}`}
+                          />
+                        </button>
+                      </div>
+
+                      {isDeptDropdownOpen && filteredPresets.length > 0 && (
+                        <ul
+                          id="department-preset-listbox"
+                          role="listbox"
+                          className="absolute z-30 left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white rounded-xl border border-slate-200 shadow-lg py-1"
+                        >
+                          {filteredPresets.map((preset) => {
+                            const isActive = preset === data.departmentName;
+                            return (
+                              <li key={preset} role="option" aria-selected={isActive}>
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => e.preventDefault()}
+                                  onClick={() => {
+                                    handleDepartmentNameChange(preset);
+                                    setIsDeptDropdownOpen(false);
+                                  }}
+                                  className={`w-full text-left px-3.5 py-2.5 min-h-[44px] text-base md:text-sm transition-colors flex items-center justify-between gap-2 ${
+                                    isActive
+                                      ? 'bg-blue-50 text-blue-900 font-semibold'
+                                      : 'text-slate-700 hover:bg-slate-50 active:bg-slate-100'
+                                  }`}
+                                >
+                                  <span className="break-words">{preset}</span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+
+                      {isDepartmentAutoFilled && autoDepartment && data.departmentName === autoDepartment && (
+                        <p className="text-[11px] text-slate-500 mt-1">
+                          Auto-filled from course code. You can edit or pick another.
+                        </p>
+                      )}
+
+                      {autoDepartment && data.departmentName !== autoDepartment && (
+                        <div className="flex items-center justify-between gap-2 flex-wrap mt-1">
+                          <span className="text-[11px] text-slate-500">
+                            Course prefix matches {autoDepartment}.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleResetDepartmentToAuto}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:text-blue-900 underline"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            Reset to auto
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
